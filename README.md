@@ -34,7 +34,13 @@ Open the URL shown (usually `http://localhost:3000`).
 
 See **[client-website/DEPLOY.md](client-website/DEPLOY.md)**.
 
-Typical hosts: Netlify, Vercel, GitHub Pages, cPanel — publish the **`client-website`** folder (no build step).
+### GitHub Pages (fix 404)
+
+1. Repo **Settings → Pages → Source: GitHub Actions**
+2. Push `main` — workflow deploys `client-website/` automatically  
+3. Site URL: `https://flopin35.github.io/Marine-security-2/`
+
+Netlify/Vercel: connect repo — `netlify.toml` / `vercel.json` already point to `client-website`.
 
 ## Configuration (buyer edits)
 

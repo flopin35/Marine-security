@@ -18,9 +18,15 @@ Static site — upload the **`client-website`** folder contents to any static ho
 2. **Publish directory:** `client-website`
 3. **Build command:** *(none — static HTML)*
 
-### GitHub Pages
-1. Push repo to GitHub.
-2. Settings → Pages → Source: branch `main`, folder `/client-website` (or move files to repo root and use `/`).
+### GitHub Pages (recommended — fixes 404)
+
+1. Push this repo to GitHub.
+2. Open **Settings → Pages**.
+3. Under **Build and deployment**, set **Source** to **GitHub Actions** (not “Deploy from branch”).
+4. Push to `main` — the workflow `.github/workflows/deploy-pages.yml` publishes `client-website/` as the site root.
+5. Live URL: `https://<username>.github.io/Marine-security-2/`
+
+**Do not** set Pages source to `/ (root)` only — the HTML lives in `client-website/`, which causes a 404.
 
 ### Local preview
 ```bash

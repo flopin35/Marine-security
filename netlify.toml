@@ -1,0 +1,3 @@
+# Netlify: publish the site folder (not repo root)
+[build]
+  publish = "client-website"
