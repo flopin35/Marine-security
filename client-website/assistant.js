@@ -4,7 +4,7 @@
    ============================================================ */
 (function () {
   const CFG = window.MARINE_CONFIG || {};
-  const WHATSAPP_NUMBER = CFG.WHATSAPP_NUMBER || "233000000000";
+  const WHATSAPP_NUMBER = CFG.WHATSAPP_NUMBER || "233244645921";
   const GEMINI_API_KEY  = CFG.GEMINI_API_KEY  || "";
   const GEMINI_MODEL    = CFG.GEMINI_MODEL    || "gemini-2.0-flash";
   const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;

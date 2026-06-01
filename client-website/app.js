@@ -2,15 +2,17 @@
    Marine Security Services — site script
    ============================================================ */
 
-// ⚠️ EDIT THESE TWO CONSTANTS BEFORE GOING LIVE
-const WHATSAPP_NUMBER = "233000000000"; // International format, no + sign
-const PHONE_DISPLAY   = "+233 XXX XXX XXX";
+// Contact — international WhatsApp format, no + sign
+const WHATSAPP_NUMBER = "233244645921";
+const PHONE_DISPLAY   = "024 451 5583";
+const PHONE_TEL       = "+233244515583";
 
 // Shared config used by assistant.js and other modules
 window.MARINE_CONFIG = {
   WHATSAPP_NUMBER: WHATSAPP_NUMBER,
   PHONE_DISPLAY: PHONE_DISPLAY,
-  // Gemini API key — restrict it to your domain in Google Cloud Console for safety
+  PHONE_TEL: PHONE_TEL,
+  // Restrict this key to your live domain in Google Cloud Console
   GEMINI_API_KEY: "AIzaSyCaXSeFkNw3XJaTaU7NTsISJ5IataarA_M",
   GEMINI_MODEL: "gemini-2.0-flash"
 };
@@ -63,7 +65,24 @@ window.MARINE_CONFIG = {
   // -------- Insert dynamic phone numbers --------
   document.querySelectorAll("[data-phone]").forEach((el) => {
     el.textContent = PHONE_DISPLAY;
+    if (el.tagName === "A") el.setAttribute("href", `tel:${PHONE_TEL}`);
   });
+  document.querySelectorAll("[data-phone-wa]").forEach((el) => {
+    el.textContent = "024 464 5921";
+    if (el.tagName === "A") {
+      el.setAttribute("href", "https://wa.me/233244645921");
+      el.setAttribute("target", "_blank");
+      el.setAttribute("rel", "noopener");
+    }
+  });
+
+  // Request form: default start date = today
+  const dateInput = document.getElementById("date");
+  if (dateInput) {
+    const today = new Date().toISOString().split("T")[0];
+    dateInput.setAttribute("min", today);
+    if (!dateInput.value) dateInput.value = today;
+  }
   document.querySelectorAll("[data-wa-link]").forEach((a) => {
     const text = a.getAttribute("data-wa-text") || "Hello Marine Security";
     a.setAttribute(

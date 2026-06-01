@@ -17,7 +17,7 @@
 </head>
 <body>
 
-  <!-- NAVBAR -->
+  <!-- NAVBAR (polished, sticky, responsive) -->
   <nav class="nav">
     <div class="nav-inner">
       <a href="index.html" class="logo">
@@ -43,11 +43,7 @@
         </svg>
         <span>Ask AI</span>
       </button>
-      <a class="nav-cta" target="_blank" rel="noopener"
-         data-wa-link
-         data-wa-text="Hello Marine Security, I'd like to request a service.">
-        WhatsApp
-      </a>
+      <a href="request.html" class="nav-cta">Request Service</a>
       <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="3" y1="6" x2="21" y2="6"/>
@@ -65,20 +61,35 @@
     </div>
   </nav>
 
-  <!-- PAGE HEADER -->
-  <section class="page-header">
-    <div class="hero-overlay"></div>
-    <div class="breadcrumbs"><a href="index.html">Home</a><span>/</span>Request Service</div>
-    <h1>Request a Security Service</h1>
-    <p>Fill out the form below and our operations team will reach out via WhatsApp within minutes.</p>
+  <!-- HERO (premium, with trust strip) -->
+  <section class="hero reveal">
+    <div class="hero-content">
+      <h1>Request a Security Service</h1>
+      <div class="subtitle">Fill out the form below and our operations team will reach out via WhatsApp within minutes.</div>
+      <div class="btn-row">
+        <a class="btn btn-whatsapp" target="_blank" rel="noopener"
+           data-wa-link
+           data-wa-text="Hello Marine Security, I'd like to request a security service.">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:18px;height:18px;margin-right:8px;vertical-align:middle;">
+            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.5 0 .2 5.3.2 11.84c0 2.09.55 4.13 1.6 5.93L0 24l6.4-1.68a11.83 11.83 0 0 0 5.65 1.44h.01c6.55 0 11.85-5.3 11.85-11.84 0-3.16-1.23-6.13-3.39-8.44z"/>
+          </svg>
+          Chat on WhatsApp
+        </a>
+      </div>
+    </div>
   </section>
+  <div class="trust-strip reveal">
+    <span class="trust-item"><svg class="icon" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="9"/></svg> Licensed by Ministry of the Interior</span>
+    <span class="trust-item"><svg class="icon" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="9"/></svg> Professional Security Personnel</span>
+    <span class="trust-item"><svg class="icon" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="9"/></svg> Rapid Response Team</span>
+    <span class="trust-item"><svg class="icon" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="9"/></svg> 24/7 Protection Services</span>
+  </div>
 
-  <!-- REQUEST FORM -->
-  <section class="request">
+  <!-- REQUEST FORM (premium, animated, gold accents) -->
+  <section class="request reveal">
     <span class="eyebrow">Step 1 of 1</span>
     <h2>Tell Us What You Need</h2>
     <p class="section-sub">All requests are reviewed by our operations team. We respond 24/7.</p>
-
     <div class="request-layout">
       <!-- FORM -->
       <div class="form-box">
@@ -112,7 +123,7 @@
             <label for="notes">Additional Notes (optional)</label>
             <textarea id="notes" placeholder="Number of guards, shift hours, special requirements…"></textarea>
           </div>
-          <button type="submit">
+          <button type="submit" class="btn btn-gold">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:18px;height:18px;margin-right:8px;vertical-align:middle;">
               <path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.5 0 .2 5.3.2 11.84c0 2.09.55 4.13 1.6 5.93L0 24l6.4-1.68a11.83 11.83 0 0 0 5.65 1.44h.01c6.55 0 11.85-5.3 11.85-11.84 0-3.16-1.23-6.13-3.39-8.44z"/>
             </svg>
@@ -121,7 +132,6 @@
           <p class="form-disclaimer">By submitting, you agree to be contacted via WhatsApp regarding your security request.</p>
         </form>
       </div>
-
       <!-- REASSURANCE -->
       <aside class="reassure">
         <div class="reassure-item">
@@ -160,7 +170,7 @@
           </svg>
           <div>
             <strong>Prefer to call?</strong>
-            <span data-phone>+233 XXX XXX XXX</span>
+            <a href="tel:+233244515583" data-phone>024 451 5583</a>
           </div>
         </div>
       </aside>
@@ -168,7 +178,7 @@
   </section>
 
   <!-- CTA BAND -->
-  <section class="cta-band">
+  <section class="cta-band reveal">
     <span class="eyebrow">Or message us directly</span>
     <h2>Need Faster Help?</h2>
     <p>Skip the form — message us straight on WhatsApp.</p>
@@ -185,7 +195,7 @@
     </div>
   </section>
 
-  <!-- FOOTER -->
+  <!-- FOOTER (polished, consistent) -->
   <footer class="footer">
     <a href="index.html" class="logo">
       <span class="logo-mark">

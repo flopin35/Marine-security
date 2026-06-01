@@ -1,0 +1,7 @@
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+# Duplicate licence copy at folder root (canonical: client-website/assets/license.jpg)
+client-website/License.jpg.jpeg
