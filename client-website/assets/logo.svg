@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Marine Security Services">
+  <rect width="64" height="64" rx="14" fill="#0B1D3A"/>
+  <!-- Shield -->
+  <path d="M32 10L48 16.5V30.5C48 41.2 40.6 50.1 32 53.5C23.4 50.1 16 41.2 16 30.5V16.5L32 10Z" fill="#0B1D3A" stroke="#D4AF37" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Marine wave -->
+  <path d="M22 34.5C24.8 31.2 27.6 31.2 30.4 34.5C33.2 37.8 36 37.8 38.8 34.5C40.2 32.8 41.6 32.2 43 32.2" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <!-- Check -->
+  <path d="M26.5 27.5L30.2 31.2L38.5 22.5" stroke="#D4AF37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
