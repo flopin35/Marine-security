@@ -1,68 +1,44 @@
-# Marine Security Services Limited — Website
+# Marine Security Services Limited — Website (v2)
 
-Production-ready static website for **Marine Security Services Limited** (Ghana). Licensed private security company site with service pages, government licence display, WhatsApp lead capture, and Marine AI assistant.
+Website for **Marine Security Services Limited**, a private security company licensed by the Ministry of the Interior, Ghana.
+v2 is a full redesign ("refined corporate": light layouts, modern navy and gold) and covers Phase 1 and Phase 2 of the
+Digital Transformation Plan.
 
-## What's included
+## Pages (`client-website/`)
 
-| Deliverable | Location |
-|-------------|----------|
-| Home, Services, Licensed & Verified, Request Service | `client-website/*.html` |
-| Styles & scripts | `client-website/style.css`, `app.js`, `assistant.js` |
-| Official licence scan | `client-website/assets/license.jpg` |
-| Deployment guide | `client-website/DEPLOY.md` |
-| Handover agreement template | `client-website/documents/project-handover-agreement.txt` |
+| Page | File |
+|------|------|
+| Home | `index.html` |
+| Services (with FAQ) | `services.html` |
+| Industries we serve | `industries.html` (new) |
+| About and leadership | `about.html` (new) |
+| Licence and verification | `verified.html` |
+| Request a quote (3-step form) | `request.html` |
+| Careers (application form) | `careers.html` (new) |
+| Contact | `contact.html` (new) |
+| Not found | `404.html` |
 
-## Features
+Shared files: `style.css` (design system), `app.js` (navigation, settings), `forms.js` (forms → WhatsApp),
+`assistant.js` (Marine AI). Server: `api/chat.js` (Marine AI open questions, Vercel function).
 
-- Mobile-responsive, navy & gold brand UI
-- Four licensed services: Manned Guarding, Static Security, Personal Security, Mobile Patrol
-- Certificate display (MINTHQ-PSO-191225-00001, valid to 31 Dec 2026)
-- Request form → WhatsApp with structured message
-- Marine AI: rule-based FAQs + Gemini fallback for open questions
-- Contact: main line **024 451 5583**, WhatsApp **024 464 5921**
+## Marine AI (Phase 2)
 
-## Quick start (local)
+- Approved knowledge base answers instantly, with no API needed
+- "Which service do I need?" guided finder
+- Quote capture in the chat, sent to operations on WhatsApp and pre-filled into the full form
+- Emergency detection (directs to 112 / 191 and the 24/7 line) and urgent-request escalation
+- Hand-off to a person at any time, with the conversation summary
+- Open questions go to `/api/chat`, which holds the API key on the server and is limited to approved facts
 
-```bash
-cd client-website
-npx serve .
-```
+## Contact details
 
-Open the URL shown (usually `http://localhost:3000`).
+Main line **024 451 5583** · WhatsApp **024 464 5921** · Licence **MINTHQ-PSO-191225-00001** (valid to 31 Dec 2026)
 
-## Deploy to production
+## Deploy
 
-See **[client-website/DEPLOY.md](client-website/DEPLOY.md)**.
+See **[DEPLOY.md](DEPLOY.md)**. Revoke the old Gemini key and set `GEMINI_API_KEY` in Vercel before going live.
 
-### GitHub Pages (fix 404)
+## Not in this release (later phases)
 
-1. Repo **Settings → Pages → Source: GitHub Actions**
-2. Push `main` — workflow deploys `client-website/` automatically  
-3. Site URL: `https://flopin35.github.io/Marine-security-2/`
-
-Netlify/Vercel: connect repo — `netlify.toml` / `vercel.json` already point to `client-website`.
-
-## Configuration (buyer edits)
-
-Edit **`client-website/app.js`**:
-
-```js
-const WHATSAPP_NUMBER = "233244645921";  // no + sign
-const PHONE_DISPLAY   = "024 451 5583";
-const PHONE_TEL       = "+233244515583";
-const GEMINI_API_KEY  = "...";           // restrict to your domain in Google Cloud
-```
-
-After go-live, restrict the Gemini API key to your live domain in [Google Cloud Console](https://console.cloud.google.com/).
-
-## Repository
-
-- **GitHub:** [flopin35/Marine-security-2](https://github.com/flopin35/Marine-security-2)
-
-## Support (handover)
-
-30 days minor support (bug fixes, small tweaks) per `documents/project-handover-agreement.txt`. Hosting and domain are the client's responsibility unless agreed otherwise.
-
----
-
-© Marine Security Services Limited · Licensed by the Ministry of the Interior, Ghana
+Client portal, operations management, recruitment back office and management analytics need a database, logins and
+role-based access (Phases 3–5 of the plan).

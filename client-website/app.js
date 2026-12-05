@@ -1,124 +1,117 @@
 /* ============================================================
-   Marine Security Services — site script
+   Marine Security Services — site script (v2)
    ============================================================ */
 
-// Contact — international WhatsApp format, no + sign
-const WHATSAPP_NUMBER = "233244645921";
-const PHONE_DISPLAY   = "024 451 5583";
-const PHONE_TEL       = "+233244515583";
-
-// Shared config used by assistant.js and other modules
+// Contact details (edit here). WhatsApp number: international format, no "+".
 window.MARINE_CONFIG = {
-  WHATSAPP_NUMBER: WHATSAPP_NUMBER,
-  PHONE_DISPLAY: PHONE_DISPLAY,
-  PHONE_TEL: PHONE_TEL,
-  // Restrict this key to your live domain in Google Cloud Console
-  GEMINI_API_KEY: "AIzaSyCaXSeFkNw3XJaTaU7NTsISJ5IataarA_M",
-  GEMINI_MODEL: "gemini-2.0-flash"
+  WHATSAPP_NUMBER: "233244645921",
+  WHATSAPP_DISPLAY: "024 464 5921",
+  PHONE_DISPLAY: "024 451 5583",
+  PHONE_TEL: "+233244515583",
+  // Licence expiry (end of day, Ghana time = GMT). Update when the licence is renewed.
+  LICENCE_EXPIRY: "2026-12-31T23:59:59Z",
+  // Marine AI server endpoint (Vercel function in /api/chat.js). The AI key lives
+  // only on the server as the GEMINI_API_KEY environment variable — never put it here.
+  AI_ENDPOINT: "/api/chat"
+};
+
+window.MarineUtil = {
+  waUrl(text) {
+    return "https://wa.me/" + window.MARINE_CONFIG.WHATSAPP_NUMBER + "?text=" + encodeURIComponent(text);
+  },
+  openWhatsApp(text) {
+    const url = this.waUrl(text);
+    const w = window.open(url, "_blank", "noopener");
+    if (!w) window.location.href = url; // popup blocked (common on iOS in-app browsers)
+    return url;
+  },
+  validPhone(v) {
+    const digits = String(v || "").replace(/[^\d]/g, "");
+    return digits.length >= 9 && digits.length <= 15;
+  }
 };
 
 (function () {
-  // -------- Mobile nav toggle --------
-  const toggle = document.querySelector(".nav-toggle");
-  const mobile = document.querySelector(".nav-mobile");
-  if (toggle && mobile) {
-    toggle.addEventListener("click", () => {
-      mobile.classList.toggle("open");
-      const expanded = mobile.classList.contains("open");
-      toggle.setAttribute("aria-expanded", String(expanded));
-    });
-    mobile.querySelectorAll("a").forEach((a) => {
-      a.addEventListener("click", () => mobile.classList.remove("open"));
-    });
-  }
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-  // -------- Scroll reveal --------
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("show");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12 }
-    );
-    document.querySelectorAll("section").forEach((sec) => {
-      sec.classList.add("reveal");
-      observer.observe(sec);
-    });
-  }
+  // ---------- Header shadow on scroll + back-to-top ----------
+  const header = $(".header");
+  const backTop = $(".back-top");
+  const onScroll = () => {
+    const y = window.scrollY;
+    if (header) header.classList.toggle("scrolled", y > 8);
+    if (backTop) backTop.classList.toggle("visible", y > 700);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  if (backTop) backTop.addEventListener("click", (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 
-  // -------- Back to top --------
-  const backTop = document.querySelector(".back-top");
-  if (backTop) {
-    const onScroll = () => {
-      if (window.scrollY > 480) backTop.classList.add("visible");
-      else backTop.classList.remove("visible");
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-  }
-
-  // -------- Insert dynamic phone numbers --------
-  document.querySelectorAll("[data-phone]").forEach((el) => {
-    el.textContent = PHONE_DISPLAY;
-    if (el.tagName === "A") el.setAttribute("href", `tel:${PHONE_TEL}`);
-  });
-  document.querySelectorAll("[data-phone-wa]").forEach((el) => {
-    el.textContent = "024 464 5921";
-    if (el.tagName === "A") {
-      el.setAttribute("href", "https://wa.me/233244645921");
-      el.setAttribute("target", "_blank");
-      el.setAttribute("rel", "noopener");
+  // ---------- Mobile menu ----------
+  const toggle = $(".menu-toggle");
+  const menu = $("#mobile-menu");
+  function setMenu(open) {
+    if (open && header) document.documentElement.style.setProperty("--menu-top", Math.max(0, header.getBoundingClientRect().bottom) + "px");
+    document.body.classList.toggle("menu-open", open);
+    if (toggle) {
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     }
-  });
-
-  // Request form: default start date = today
-  const dateInput = document.getElementById("date");
-  if (dateInput) {
-    const today = new Date().toISOString().split("T")[0];
-    dateInput.setAttribute("min", today);
-    if (!dateInput.value) dateInput.value = today;
   }
-  document.querySelectorAll("[data-wa-link]").forEach((a) => {
-    const text = a.getAttribute("data-wa-text") || "Hello Marine Security";
-    a.setAttribute(
-      "href",
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`
-    );
-  });
+  if (toggle && menu) {
+    toggle.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+    $$("a", menu).forEach((a) => a.addEventListener("click", () => setMenu(false)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+    window.addEventListener("resize", () => { if (window.innerWidth > 1080) setMenu(false); });
+  }
 
-  // -------- Request form -> WhatsApp --------
-  const form = document.getElementById("requestForm");
-  if (form) {
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const get = (id) => (document.getElementById(id) || {}).value || "";
-      const name     = get("name");
-      const phone    = get("phone");
-      const service  = get("service");
-      const location = get("location");
-      const date     = get("date");
-      const notes    = get("notes");
+  // ---------- Scroll reveal ----------
+  const reveals = $$(".reveal");
+  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    reveals.forEach((el) => io.observe(el));
+  } else {
+    reveals.forEach((el) => el.classList.add("in"));
+  }
 
-      const lines = [
-        "*New Security Request*",
-        `Name: ${name}`,
-        `Phone: ${phone}`,
-        `Service: ${service}`,
-        `Location: ${location}`,
-        `Date: ${date}`,
-      ];
-      if (notes) lines.push(`Notes: ${notes}`);
+  // ---------- Services sub-nav: highlight current section ----------
+  const subLinks = $$(".subnav a");
+  if (subLinks.length && "IntersectionObserver" in window) {
+    const map = new Map(subLinks.map((a) => [a.getAttribute("href").slice(1), a]));
+    const so = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) {
+          subLinks.forEach((a) => a.classList.remove("active"));
+          const a = map.get(en.target.id);
+          if (a) { a.classList.add("active"); a.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
+        }
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    map.forEach((_, id) => { const s = document.getElementById(id); if (s) so.observe(s); });
+  }
 
-      const message = lines.join("\n");
-      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-        message
-      )}`;
-      window.open(url, "_blank");
+  // ---------- Licence status (keeps the site honest after expiry) ----------
+  const expired = Date.now() > Date.parse(window.MARINE_CONFIG.LICENCE_EXPIRY);
+  if (expired) {
+    $$("[data-licence-status]").forEach((el) => {
+      el.classList.add("expired");
+      el.textContent = "Ask us for the current certificate";
     });
   }
+
+  // ---------- Lightbox ----------
+  const lb = $(".lightbox");
+  if (lb) {
+    const close = () => { lb.classList.remove("open"); document.body.style.overflow = ""; };
+    $$("[data-lightbox]").forEach((btn) => btn.addEventListener("click", () => {
+      lb.classList.add("open"); document.body.style.overflow = "hidden"; $("button", lb).focus();
+    }));
+    lb.addEventListener("click", (e) => { if (e.target === lb || e.target.closest("button")) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && lb.classList.contains("open")) close(); });
+  }
+
+  // ---------- Footer year ----------
+  $$("[data-year]").forEach((el) => { el.textContent = new Date().getFullYear(); });
 })();

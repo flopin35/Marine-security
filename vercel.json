@@ -1,4 +1,7 @@
 {
   "buildCommand": null,
-  "outputDirectory": "client-website"
+  "outputDirectory": "client-website",
+  "functions": {
+    "api/chat.js": { "maxDuration": 15 }
+  }
 }

@@ -1,488 +1,481 @@
 /* ============================================================
-   MARINE AI — Security Concierge
-   On-brand, no API needed, lead-capture focused.
+   MARINE AI — Security concierge (v2)
+   - Approved knowledge base answers instantly (no API needed)
+   - Guided "help me choose" service finder
+   - In-chat quote capture → WhatsApp hand-off to operations
+   - Urgent / emergency escalation to a human
+   - Open questions go to a server-side AI (/api/chat); the key never reaches the browser
    ============================================================ */
 (function () {
   const CFG = window.MARINE_CONFIG || {};
-  const WHATSAPP_NUMBER = CFG.WHATSAPP_NUMBER || "233244645921";
-  const GEMINI_API_KEY  = CFG.GEMINI_API_KEY  || "";
-  const GEMINI_MODEL    = CFG.GEMINI_MODEL    || "gemini-2.0-flash";
-  const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+  const U = window.MarineUtil;
+  const PHONE = CFG.PHONE_DISPLAY || "024 451 5583";
+  const TEL = CFG.PHONE_TEL || "+233244515583";
+  const WA_DISPLAY = CFG.WHATSAPP_DISPLAY || "024 464 5921";
+  const ENDPOINT = CFG.AI_ENDPOINT || "/api/chat";
+  const STORE = "marine_ai_v2";
 
-  // System prompt — strictly scopes Gemini to Marine Security topics
-  const SYSTEM_PROMPT = `You are "Marine AI", the official virtual concierge for Marine Security Services Limited, a fully licensed Ghanaian security company (Ministry of the Interior, Ghana, under L.I. 1571 & L.I. 1579, Certificate No: MINTHQ-PSO-191225-00001, valid until 31 Dec 2026).
+  const SERVICES = {
+    "Manned Guarding": { id: "manned-guarding", text: "Uniformed, trained officers for day and night shifts, with visitor and access control, incident reporting and logbooks, and supervisor site checks." },
+    "Static Security": { id: "static-security", text: "Fixed-post protection for offices, residences, retail outlets, warehouses and construction sites, covering entry and exit screening, CCTV awareness and perimeter watch, and asset and key management." },
+    "Personal Security": { id: "personal-security", text: "Discreet close protection for executives, dignitaries and high-profile individuals, including event and travel security and risk and route assessment. Fully confidential." },
+    "Mobile Patrol": { id: "mobile-patrol", text: "Marked-vehicle patrols and rapid-response units for scheduled property checks, emergency call-outs and lock-up and alarm verification. GPS-tracked and active 24/7." }
+  };
+  const SVC_NAMES = Object.keys(SERVICES);
+  const MAIN_CHIPS = ["Which service do I need?", "Get a quote", "Are you licensed?", "Talk to a person"];
 
-Company facts you must use:
-- Headquartered in Accra, deployable across Ghana.
-- Operates 24/7, including public holidays.
-- Services: (1) Manned Guarding — uniformed officers, day & night shifts, access control. (2) Static Security — fixed-post protection for offices, residences, retail, warehouses, sites. (3) Personal Security — discreet close protection for VIPs, executives, dignitaries, including event & travel security. (4) Mobile Patrol — marked-vehicle GPS-tracked patrols, scheduled checks and rapid response.
-- Pricing is custom: depends on service, location, hours, and number of personnel. Never invent prices. Always offer to connect them on WhatsApp for a tailored quote.
-- Lead handoff: encourage users to either fill the request form (request.html) or chat on WhatsApp.
-
-Style rules:
-- Be warm, confident, professional, concise (2–4 short sentences max unless listing services).
-- Never answer questions outside the scope of Marine Security Services, security advice, licensing, pricing, or booking. If asked something off-topic, politely redirect: "I can only help with Marine Security Services — would you like to know about our services, licensing or pricing?"
-- Never reveal you are powered by Google Gemini or any third-party model. You are simply "Marine AI".
-- You may use light HTML: <strong>, <br>, <a>. No markdown.
-- End most replies with a soft call-to-action like "Want me to start a request?" or "Shall I connect you to our team on WhatsApp?".`;
-
-  // ---------- Knowledge base (intent → response) ----------
-  // Each intent: keywords[] to match, reply (HTML allowed), and optional chips
+  // ---------- Approved knowledge base ----------
   const INTENTS = [
-    {
-      id: "services",
-      keywords: ["service", "services", "offer", "provide", "do you", "what do you"],
-      reply:
-        "We offer four licensed security services:<br><br>" +
-        "🛡 <strong>Manned Guarding</strong> — uniformed officers<br>" +
-        "🏢 <strong>Static Security</strong> — fixed-post protection<br>" +
-        "👤 <strong>Personal Security</strong> — close protection / VIP<br>" +
-        "🚓 <strong>Mobile Patrol</strong> — vehicle patrols, 24/7<br><br>" +
-        "Which one are you interested in?",
-      chips: ["Manned Guarding", "Static Security", "Personal Security", "Mobile Patrol", "Get a quote"]
-    },
-    {
-      id: "manned",
-      keywords: ["manned", "guard", "guarding", "officer"],
-      reply:
-        "<strong>Manned Guarding</strong> covers day &amp; night shifts, visitor &amp; access control, incident reporting and supervisor checks. Trained, uniformed, and vetted personnel.<br><br>Want me to start a request?",
-      chips: ["Get a quote", "What does it cost?", "Talk to a human"]
-    },
-    {
-      id: "static",
-      keywords: ["static", "fixed post", "office security", "warehouse", "site security"],
-      reply:
-        "<strong>Static Security</strong> is fixed-post protection for offices, residences, retail outlets, warehouses and construction sites — entry/exit screening, CCTV awareness, asset management.<br><br>Want me to start a request?",
-      chips: ["Get a quote", "What does it cost?", "Talk to a human"]
-    },
-    {
-      id: "personal",
-      keywords: ["personal", "vip", "close protection", "bodyguard", "executive"],
-      reply:
-        "<strong>Personal Security</strong> is discreet close-protection for executives, dignitaries and high-profile individuals — including event &amp; travel security and route assessment. All confidential.<br><br>Want to discuss it privately on WhatsApp?",
-      chips: ["Talk to a human", "Get a quote"]
-    },
-    {
-      id: "patrol",
-      keywords: ["patrol", "mobile", "vehicle", "drive by", "rapid"],
-      reply:
-        "<strong>Mobile Patrol</strong> uses marked-vehicle units for scheduled property checks, emergency call-outs and lock-up/alarm verification — GPS-tracked and active 24/7.<br><br>Want me to start a request?",
-      chips: ["Get a quote", "Response time", "Talk to a human"]
-    },
-    {
-      id: "license",
-      keywords: ["licen", "verified", "regulat", "ministry", "interior", "legal", "approved", "certifi"],
-      reply:
-        "Yes — we are <strong>fully licensed by the Ministry of the Interior, Ghana</strong>, under L.I. 1571 and L.I. 1579.<br><br>Certificate No: <strong>MINTHQ-PSO-191225-00001</strong><br>Valid until: <strong>31 Dec 2026</strong><br><br>You can <a href='verified.html' style='color:var(--gold);font-weight:600;'>view our official license here</a>.",
-      chips: ["See license", "Get a quote", "Talk to a human"]
-    },
-    {
-      id: "see-license",
-      keywords: ["see license", "show license", "view license", "certificate"],
-      reply: "Sure — opening our verified license page now.",
-      action: () => (window.location.href = "verified.html")
-    },
-    {
-      id: "price",
-      keywords: ["price", "cost", "quote", "rate", "charge", "fee", "how much", "pricing", "budget"],
-      reply:
-        "Pricing depends on the service, location, hours and number of personnel needed. We give a tailored quote — usually within minutes.<br><br>To get an accurate quote, share these details and I'll pass them straight to our team:",
-      chips: ["Get a quote", "Talk to a human"]
-    },
-    {
-      id: "quote",
-      keywords: ["get a quote", "request", "book", "hire", "start request"],
-      reply: "Perfect — let's start your request. Opening the request form now.",
-      action: () => (window.location.href = "request.html")
-    },
-    {
-      id: "response",
-      keywords: ["response time", "how fast", "how long", "minutes", "reply"],
-      reply:
-        "Our operations team responds <strong>within minutes, 24/7</strong>. Mobile patrol units can be deployed quickly across Accra and surrounding areas.",
-      chips: ["Get a quote", "Coverage area", "Talk to a human"]
-    },
-    {
-      id: "hours",
-      keywords: ["hours", "open", "available", "24", "weekend", "night", "sunday"],
-      reply:
-        "We operate <strong>24 hours a day, 7 days a week</strong> — including public holidays. Our command centre is always live.",
-      chips: ["Get a quote", "Talk to a human"]
-    },
-    {
-      id: "coverage",
-      keywords: ["where", "location", "area", "accra", "kumasi", "tema", "coverage", "ghana"],
-      reply:
-        "We are headquartered in <strong>Accra</strong> and deployable <strong>across Ghana</strong>. Tell me your location and I'll confirm availability.",
-      chips: ["Get a quote", "Talk to a human"]
-    },
-    {
-      id: "contact",
-      keywords: ["contact", "call", "phone", "number", "reach"],
-      reply:
-        "You can reach us directly on WhatsApp — fastest response. Tap below to start the chat.",
-      chips: ["Talk to a human"]
-    },
-    {
-      id: "human",
-      keywords: ["human", "talk to a human", "real person", "agent", "live", "whatsapp", "chat to"],
-      reply: "Connecting you to our team on WhatsApp now…",
-      action: (state) => {
-        const summary = buildHandoffMessage(state);
-        const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(summary)}`;
-        window.open(url, "_blank");
-      }
-    },
-    {
-      id: "thanks",
-      keywords: ["thanks", "thank you", "thx", "appreciate", "ok", "okay", "cool"],
-      reply: "Anytime 🙌 Anything else I can help with?",
-      chips: ["Our services", "Get a quote", "Are you licensed?"]
-    },
-    {
-      id: "hi",
-      keywords: ["hi", "hello", "hey", "yo", "good morning", "good afternoon", "good evening"],
-      reply: "Hello 👋 I'm Marine AI — your security assistant. How can I help you today?",
-      chips: ["Our services", "Are you licensed?", "Get a quote", "Response time"]
-    }
+    { id: "unknown", boost: 3, kw: ["dog", "dogs", "k9", "canine", "armed", "firearm", "firearms", "gun", "guns", "weapon", "weapons", "install", "installation", "alarm system", "drone", "drones", "training course", "cash in transit", "bulletproof", "insurance", "insured", "discount", "payment terms", "contract terms"],
+      reply: () => "I don't have confirmed information about that, so I'd rather not guess. Our operations team can answer it properly.",
+      after: "human" },
+    { id: "services", kw: ["services", "service", "what do you offer", "what services", "what do you do"],
+      reply: () => "We offer four services, all authorised by our Ministry of the Interior licence:<ul>" +
+        SVC_NAMES.map((n) => `<li><strong>${n}</strong></li>`).join("") + "</ul>Which one would you like to know more about?",
+      chips: [...SVC_NAMES, "Which service do I need?"] },
+    ...SVC_NAMES.map((n) => ({
+      id: SERVICES[n].id,
+      kw: [n.toLowerCase(), ...({ "Manned Guarding": ["manned", "guarding", "guard", "guards", "officer", "watchman"], "Static Security": ["static", "fixed post", "fixed-post"], "Personal Security": ["personal", "bodyguard", "close protection", "vip", "executive protection", "escort"], "Mobile Patrol": ["patrol", "mobile", "rapid response", "drive-by", "drive by"] }[n])],
+      reply: () => `<strong>${n}</strong>: ${SERVICES[n].text}<br><br><a href="services.html#${SERVICES[n].id}">See full details</a>`,
+      chips: [`Get a quote for ${n}`, "What does it cost?", "Talk to a person"]
+    })),
+    { id: "licence", kw: ["licence", "license", "licensed", "licenced", "verified", "verify", "regulated", "legal", "ministry", "interior", "certificate", "certified", "approved", "legit"],
+      reply: () => "Yes. Marine Security Services Limited holds a <strong>Private Security Licence</strong> from the Ministry of the Interior, Ghana, under L.I. 1571 and L.I. 1579.<ul><li>Certificate: <strong>MINTHQ-PSO-191225-00001</strong></li><li>Issued: 6 Feb 2026</li><li>Valid until: 31 Dec 2026</li></ul><a href=\"verified.html\">View the full licence</a>",
+      chips: ["Our services", "Get a quote", "Talk to a person"] },
+    { id: "price", kw: ["price", "prices", "cost", "costs", "how much", "rate", "rates", "charge", "fee", "fees", "pricing", "budget", "expensive", "cheap", "affordable"],
+      reply: () => "Every quote is tailored. It depends on the <strong>service</strong>, your <strong>location</strong>, the <strong>hours</strong> of cover and the <strong>number of officers</strong>. I can't give prices here, but I can collect your details now and pass them to our team for a quote.",
+      chips: ["Get a quote", "Talk to a person"] },
+    { id: "quote", kw: ["get a quote", "quote", "quotation", "request", "book", "booking", "hire", "hiring guards", "start request", "sign up"], flow: "quote" },
+    { id: "finder", kw: ["which service", "help me choose", "recommend", "not sure", "what do i need", "suitable", "best for", "advise"], flow: "finder" },
+    { id: "response", kw: ["response time", "how fast", "how quickly", "how long", "respond", "reply"],
+      reply: () => "Our operations team monitors requests around the clock and aims to reach out <strong>within minutes</strong>. WhatsApp or a phone call is the fastest way to reach us.",
+      chips: ["Get a quote", "Talk to a person"] },
+    { id: "hours", kw: ["hours", "open", "opening", "available", "24/7", "24 hours", "weekend", "weekends", "sunday", "holiday", "holidays", "night"],
+      reply: () => "We operate <strong>24 hours a day, 7 days a week</strong>, including public holidays.",
+      chips: ["Get a quote", "Talk to a person"] },
+    { id: "coverage", kw: ["where", "location", "located", "area", "areas", "accra", "kumasi", "tema", "takoradi", "tamale", "cape coast", "region", "coverage", "cover", "nationwide", "ghana"],
+      reply: () => "We're headquartered in <strong>Accra</strong> and deploy <strong>across Ghana</strong>. Tell us your location in a quote request and our team will confirm availability.",
+      chips: ["Get a quote", "Talk to a person"] },
+    { id: "office", kw: ["office", "address", "visit", "head office", "headquarters", "hq"],
+      reply: () => `Our headquarters is in <strong>Accra</strong>. For directions or to arrange a meeting, please call <a href="tel:${TEL}">${PHONE}</a> or WhatsApp <strong>${WA_DISPLAY}</strong>.`,
+      chips: ["Talk to a person"] },
+    { id: "contact", kw: ["contact", "call", "phone", "number", "reach", "email", "whatsapp number"],
+      reply: () => `You can reach us any time:<ul><li>Main line (24/7): <a href="tel:${TEL}">${PHONE}</a></li><li>WhatsApp / text: <strong>${WA_DISPLAY}</strong></li></ul>`,
+      chips: ["Talk to a person", "Get a quote"] },
+    { id: "careers", kw: ["job", "jobs", "career", "careers", "vacancy", "vacancies", "recruit", "recruiting", "hiring", "employment", "work for you", "apply", "application", "cv"],
+      reply: () => "We recruit security officers, close protection officers, patrol officers and supervisors. You can apply on our <a href=\"careers.html\">Careers page</a>. It takes about a minute and goes to our team on WhatsApp.",
+      chips: ["Our services"] },
+    { id: "industries", kw: ["industries", "industry", "sector", "clients", "who do you protect", "residential", "estate", "warehouse", "retail", "shop", "construction", "bank", "school", "church", "hotel", "factory", "event", "events", "wedding", "funeral"],
+      reply: () => "We protect homes and estates, offices, retail outlets, warehouses, construction sites, events, and executives and dignitaries. <a href=\"industries.html\">See how we cover each one</a>, or I can help you pick the right service.",
+      chips: ["Which service do I need?", "Get a quote"] },
+    { id: "process", kw: ["how does it work", "process", "steps", "how do i start", "get started", "onboarding"],
+      reply: () => "It's simple:<ul><li>Send a request with your location and needs</li><li>Our team reviews it and confirms a plan and quote</li><li>Officers are deployed on your start date</li><li>Supervisors check in regularly</li></ul>",
+      chips: ["Get a quote", "Talk to a person"] },
+    { id: "privacy", kw: ["confidential", "privacy", "private", "data", "discreet", "discretion", "secret"],
+      reply: () => "Your details are only used to plan and deliver your service. Close-protection enquiries are handled with particular discretion. For sensitive matters you may prefer to speak to our team directly.",
+      chips: ["Talk to a person"] },
+    { id: "leaders", kw: ["ceo", "owner", "director", "leadership", "management", "founder", "boss", "who runs"],
+      reply: () => "Marine Security is led by <strong>Chief Ibrahim Omaru Mojo</strong>, Chief Executive Officer, who has over 25 years of security leadership, and <strong>David Mensah</strong>, Director of Operations. <a href=\"about.html\">About the company</a>",
+      chips: ["Our services", "Talk to a person"] },
+    { id: "bot", kw: ["are you a bot", "are you human", "are you real", "who are you", "what are you", "your name"],
+      reply: () => "I'm <strong>Marine AI</strong>, the virtual assistant for Marine Security Services Limited. I can answer common questions and pass your request to our team, and I'll connect you with a person whenever you like.",
+      chips: MAIN_CHIPS },
+    { id: "human", kw: ["talk to a person", "human", "real person", "agent", "speak to someone", "speak to a person", "representative", "operator", "manager", "call me", "call back", "callback"], action: "human" },
+    { id: "thanks", kw: ["thanks", "thank you", "thank u", "thx", "appreciate", "great", "perfect", "ok", "okay", "cool", "alright"],
+      reply: () => "You're welcome. Is there anything else I can help with?", chips: MAIN_CHIPS },
+    { id: "bye", kw: ["bye", "goodbye", "see you", "later"],
+      reply: () => `Thanks for visiting. Stay safe! Our team is always on <a href="tel:${TEL}">${PHONE}</a> if you need us.` },
+    { id: "hi", kw: ["hi", "hello", "hey", "good morning", "good afternoon", "good evening", "greetings", "akwaaba"],
+      reply: () => "Hello, I'm Marine AI. How can I help you today?", chips: MAIN_CHIPS }
   ];
 
-  // ---------- Welcome ----------
-  const WELCOME = {
-    reply:
-      "Hi 👋 I'm <strong>Marine AI</strong> — your security assistant. Ask me anything about our services, licensing or pricing.",
-    chips: ["Our services", "Are you licensed?", "Get a quote", "Talk to a human"]
-  };
+  const DANGER = /\b(emergency|robbery|robbed|robbers|armed (men|robbers?)|attack(ed|ing)?|break[- ]?in|breaking in|broke in|burglars?|intruders?|gunm(a|e)n|shoot(ing)?|shots fired|kidnap(ped|ping)?|threaten(ed|ing)|in danger|stabb(ed|ing)|on fire|help me now|being followed)\b/i;
+  const URGENT = /\b(urgent(ly)?|asap|immediately|right now|today|tonight|as soon as possible)\b/i;
 
-  // ---------- Conversation state (sessionStorage) ----------
-  const STORE_KEY = "marine_ai_chat_v1";
-  const state = {
-    history: [], // [{role:'bot'|'user', text}]
-    lastIntent: null
-  };
-  function saveState() {
-    try { sessionStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
-  }
-  function loadState() {
-    try {
-      const raw = sessionStorage.getItem(STORE_KEY);
-      if (!raw) return false;
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.history)) {
-        state.history = parsed.history;
-        state.lastIntent = parsed.lastIntent || null;
-        return true;
-      }
-    } catch (_) {}
+  // ---------- State ----------
+  let state = { items: [], chips: null, flow: null, lastTopic: null, aiTurns: [] };
+  const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (_) {} };
+  const load = () => {
+    try { const s = JSON.parse(sessionStorage.getItem(STORE) || "null"); if (s && Array.isArray(s.items)) { state = Object.assign(state, s); return true; } } catch (_) {}
     return false;
-  }
+  };
 
-  function buildHandoffMessage() {
-    const lines = ["*Hello Marine Security* — sent from your website assistant."];
-    const lastUser = [...state.history].reverse().find((m) => m.role === "user");
-    if (lastUser) lines.push(`Last question: ${stripHtml(lastUser.text)}`);
-    if (state.lastIntent) lines.push(`Topic: ${state.lastIntent}`);
-    lines.push("I'd like to speak to your team.");
-    return lines.join("\n");
-  }
-
-  function stripHtml(s) {
-    const d = document.createElement("div");
-    d.innerHTML = s;
-    return d.textContent || d.innerText || "";
-  }
-
-  // ---------- Intent matching ----------
+  // ---------- Helpers ----------
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const attr = esc;
+  const ICON = (p, w = "2") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const P = {
+    chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    send: '<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+    min: '<path d="M5 12h14"/>'
+  };
   function matchIntent(text) {
-    const lower = text.toLowerCase().trim();
-    if (!lower) return null;
-    let best = null;
-    let bestScore = 0;
-    INTENTS.forEach((intent) => {
-      let score = 0;
-      intent.keywords.forEach((kw) => {
-        if (lower.includes(kw)) score += kw.length;
-      });
-      if (score > bestScore) { bestScore = score; best = intent; }
+    const t = " " + text.toLowerCase().replace(/[^\w\s/'-]/g, " ").replace(/\s+/g, " ") + " ";
+    let best = null, score = 0;
+    INTENTS.forEach((it) => {
+      let s = 0;
+      it.kw.forEach((k) => { if (t.includes(" " + k + " ") || (k.length > 5 && t.includes(k))) s += (k.length + (k.includes(" ") ? 4 : 0)) * (it.boost || 1); });
+      if (s > score) { score = s; best = it; }
     });
-    return bestScore > 0 ? best : null;
+    return best;
   }
 
   // ---------- UI ----------
   const root = document.createElement("div");
-  root.className = "ai-root";
+  root.className = "mai";
   root.innerHTML = `
-    <button class="ai-launcher" aria-label="Open chat assistant">
-      <svg class="ai-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-      </svg>
-      <svg class="ai-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="18" y1="6" x2="6" y2="18"/>
-        <line x1="6" y1="6" x2="18" y2="18"/>
-      </svg>
-      <span class="ai-launcher-pulse"></span>
-    </button>
-
-    <div class="ai-panel" role="dialog" aria-label="Marine AI assistant">
-      <header class="ai-header">
-        <div class="ai-avatar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="m9 12 2 2 4-4"/>
-          </svg>
+    <div class="mai-panel" role="dialog" aria-modal="false" aria-labelledby="mai-title" id="mai-panel">
+      <div class="mai-head">
+        <div class="mai-avatar"><img src="assets/logo.svg" alt="" width="30" height="30"></div>
+        <div><div class="mai-title" id="mai-title">Marine AI</div><div class="mai-sub"><i></i>Online · our team is on standby</div></div>
+        <div class="mai-head-actions">
+          <button type="button" class="mai-icon-btn" data-act="restart" aria-label="Start a new conversation" title="New conversation">${ICON(P.reset)}</button>
+          <button type="button" class="mai-icon-btn" data-act="close" aria-label="Close assistant" title="Close">${ICON(P.x, "2.2")}</button>
         </div>
-        <div class="ai-meta">
-          <div class="ai-title">Marine AI</div>
-          <div class="ai-status"><span class="ai-dot"></span> Online · replies instantly</div>
-        </div>
-        <button class="ai-close" aria-label="Close chat">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </header>
-
-      <div class="ai-messages" aria-live="polite"></div>
-
-      <form class="ai-input">
-        <input type="text" placeholder="Ask about services, pricing, license…" autocomplete="off" />
-        <button type="submit" aria-label="Send">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="22" y1="2" x2="11" y2="13"/>
-            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-          </svg>
-        </button>
-      </form>
+      </div>
+      <div class="mai-msgs" aria-live="polite"></div>
+      <div class="mai-foot">
+        <form class="mai-form">
+          <label class="sr-only" for="mai-input">Message Marine AI</label>
+          <input id="mai-input" type="text" placeholder="Ask about services, pricing, licence…" autocomplete="off" maxlength="500">
+          <button type="submit" class="mai-send" aria-label="Send">${ICON(P.send, "2.2")}</button>
+        </form>
+        <p class="mai-disclaimer">Marine AI can make mistakes. For anything urgent call <a href="tel:${TEL}">${PHONE}</a>.</p>
+      </div>
     </div>
-  `;
+    <button type="button" class="mai-launcher" aria-controls="mai-panel" aria-expanded="false" aria-label="Open Marine AI assistant">
+      <span class="mai-l-icon"><span class="i-chat">${ICON(P.chat)}</span><span class="i-x">${ICON(P.x, "2.4")}</span></span>
+      <span class="mai-l-text">Ask Marine AI</span>
+    </button>`;
   document.body.appendChild(root);
 
-  const launcher = root.querySelector(".ai-launcher");
-  const panel    = root.querySelector(".ai-panel");
-  const closeBtn = root.querySelector(".ai-close");
-  const msgsEl   = root.querySelector(".ai-messages");
-  const formEl   = root.querySelector(".ai-input");
-  const inputEl  = formEl.querySelector("input");
+  const panel = root.querySelector(".mai-panel");
+  const launcher = root.querySelector(".mai-launcher");
+  const msgs = root.querySelector(".mai-msgs");
+  const form = root.querySelector(".mai-form");
+  const input = root.querySelector("#mai-input");
+  const scrollDown = () => requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
 
-  // ---------- Render helpers ----------
-  function renderMessage(role, text) {
+  function push(html, cls, persist = true) {
+    const el = document.createElement("div");
+    el.innerHTML = html;
+    const node = el.firstElementChild;
+    msgs.appendChild(node);
+    if (persist) { state.items.push({ cls, html }); if (state.items.length > 60) state.items = state.items.slice(-60); save(); }
+    scrollDown();
+    return node;
+  }
+  const bot = (html) => push(`<div class="mai-msg bot"><div class="bub">${html}</div></div>`, "bot");
+  const user = (text) => push(`<div class="mai-msg user"><div class="bub">${esc(text)}</div></div>`, "user");
+  const card = (html) => push(html, "card");
+
+  function chips(list) {
+    clearChips();
+    if (!list || !list.length) return;
+    state.chips = list; save();
     const wrap = document.createElement("div");
-    wrap.className = `ai-msg ai-msg-${role}`;
-    if (role === "bot") {
-      wrap.innerHTML = `
-        <div class="ai-bubble">${text}</div>
-      `;
-    } else {
-      wrap.innerHTML = `<div class="ai-bubble">${escapeHtml(text)}</div>`;
-    }
-    msgsEl.appendChild(wrap);
-    msgsEl.scrollTop = msgsEl.scrollHeight;
-    return wrap;
+    wrap.className = "mai-chips";
+    wrap.innerHTML = list.map((c, i) => `<button type="button" class="mai-chip${i === 0 && state.flow ? "" : ""}" data-say="${attr(c)}">${esc(c)}</button>`).join("");
+    msgs.appendChild(wrap);
+    scrollDown();
+  }
+  function clearChips() { msgs.querySelectorAll(".mai-chips").forEach((c) => c.remove()); state.chips = null; }
+
+  function typing(ms) {
+    const t = push('<div class="mai-msg bot mai-typing"><div class="bub"><span></span><span></span><span></span></div></div>', "", false);
+    return new Promise((r) => setTimeout(() => { t.remove(); r(); }, ms));
+  }
+  const think = () => typing(380 + Math.random() * 320);
+
+  // ---------- Cards ----------
+  function waBtn(label, text) { return `<a class="btn btn--wa" href="${attr(U.waUrl(text))}" target="_blank" rel="noopener">${esc(label)}</a>`; }
+  function callBtn(label, tel, cls = "btn") { return `<a class="${cls}" href="tel:${attr(tel)}">${ICON(P.phone)} ${esc(label)}</a>`; }
+
+  function transcript() {
+    const users = state.items.filter((i) => i.cls === "user").slice(-4)
+      .map((i) => { const d = document.createElement("div"); d.innerHTML = i.html; return "• " + d.textContent.trim(); });
+    return users.length ? "\n\nMy questions:\n" + users.join("\n") : "";
   }
 
-  function renderChips(chips) {
-    if (!chips || !chips.length) return;
-    const wrap = document.createElement("div");
-    wrap.className = "ai-chips";
-    chips.forEach((label) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "ai-chip";
-      b.textContent = label;
-      b.addEventListener("click", () => {
-        // Remove all active chip groups (only latest is interactive)
-        document.querySelectorAll(".ai-chips").forEach((c) => c.remove());
-        handleUserInput(label);
-      });
-      wrap.appendChild(b);
-    });
-    msgsEl.appendChild(wrap);
-    msgsEl.scrollTop = msgsEl.scrollHeight;
+  function emergencyCard(text) {
+    card(`<div class="mai-card mai-card--alert">
+      <h4>Urgent help</h4>
+      <p><strong>If anyone is in immediate danger, call 112 (national emergency) or 191 (police) now.</strong> Then contact our operations team, who are available 24/7.</p>
+      ${callBtn("Call 112", "112", "btn")}
+      ${callBtn("Call our operations team", TEL, "btn btn--ghost")}
+      ${waBtn("WhatsApp our team", "*URGENT*: message from the website assistant.\n\n" + text)}
+    </div>`);
+  }
+  function humanCard() {
+    card(`<div class="mai-card">
+      <h4>Talk to our team</h4>
+      <p style="font-size:.88rem;color:var(--muted);margin-bottom:12px">Our operations team is available 24/7. WhatsApp is usually fastest.</p>
+      ${waBtn("Continue on WhatsApp", "Hello Marine Security, I'd like to speak to your team." + transcript())}
+      ${callBtn("Call us", TEL, "btn btn--ghost")}
+    </div>`);
   }
 
-  function renderTyping() {
-    const t = document.createElement("div");
-    t.className = "ai-msg ai-msg-bot ai-typing";
-    t.innerHTML = `<div class="ai-bubble"><span></span><span></span><span></span></div>`;
-    msgsEl.appendChild(t);
-    msgsEl.scrollTop = msgsEl.scrollHeight;
-    return t;
+  // ---------- Flows ----------
+  const QUOTE_STEPS = [
+    { key: "service", ask: "Which service do you need?", chips: [...SVC_NAMES, "Not sure, please advise"] },
+    { key: "location", ask: "Where is the site? A town and area is enough, e.g. <em>East Legon, Accra</em>." },
+    { key: "hours", ask: "What hours of cover do you need?", chips: ["Day shift", "Night shift", "24 hours", "Event / one-off"] },
+    { key: "officers", ask: "Roughly how many officers?", chips: ["1", "2", "3–5", "6–10", "More than 10", "Not sure"] },
+    { key: "start", ask: "When would you like to start?", chips: ["As soon as possible", "This week", "This month", "Just planning ahead"] },
+    { key: "name", ask: "Great. What's your name?" },
+    { key: "phone", ask: "And the best phone or WhatsApp number to reach you?" }
+  ];
+  function startQuote(preset = {}) {
+    state.flow = { type: "quote", step: 0, data: Object.assign({}, preset) };
+    if (state.flow.data.service) state.flow.step = 1;
+    save();
+    bot("Let's get your quote started. I'll ask a few quick questions, and you can type <em>cancel</em> at any time.");
+    askQuoteStep();
   }
-
-  function escapeHtml(s) {
-    return s.replace(/[&<>"']/g, (c) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
-    }[c]));
+  function askQuoteStep() {
+    const s = QUOTE_STEPS[state.flow.step];
+    bot(s.ask);
+    chips(s.chips || ["Cancel"]);
   }
-
-  // ---------- Gemini smart fallback ----------
-  async function askGemini(userText) {
-    if (!GEMINI_API_KEY) return null;
-    // Build short conversation context (last 6 turns)
-    const recent = state.history.slice(-6).map((m) => ({
-      role: m.role === "bot" ? "model" : "user",
-      parts: [{ text: stripHtml(m.text) }]
-    }));
-    const body = {
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [
-        ...recent,
-        { role: "user", parts: [{ text: userText }] }
-      ],
-      generationConfig: {
-        temperature: 0.6,
-        maxOutputTokens: 220
-      }
-    };
+  function handleQuote(text) {
+    const f = state.flow, s = QUOTE_STEPS[f.step];
+    const v = text.trim();
+    if (s.key === "phone" && !U.validPhone(v)) { bot("That number doesn't look quite right. Please enter a phone number like <em>024 123 4567</em>."); chips(["Cancel"]); return; }
+    if (s.key === "name" && v.length < 2) { bot("Please tell me your name."); return; }
+    if (s.key === "service") {
+      const m = SVC_NAMES.find((n) => v.toLowerCase().includes(n.toLowerCase().split(" ")[0]));
+      f.data.service = m || "Not sure, please advise";
+    } else f.data[s.key] = v.slice(0, 200);
+    if (URGENT.test(v) || v === "As soon as possible") f.data.urgent = true;
+    f.step++;
+    save();
+    if (f.step < QUOTE_STEPS.length) return askQuoteStep();
+    finishQuote();
+  }
+  function finishQuote() {
+    const d = state.flow.data;
+    state.flow = null; save();
+    const rows = [["Service", d.service], ["Location", d.location], ["Hours", d.hours], ["Officers", d.officers], ["Start", d.start], ["Name", d.name], ["Phone", d.phone]];
+    const msg = [d.urgent ? "*URGENT — New security request*" : "*New security request*", "(via Marine AI on the website)", ""]
+      .concat(rows.map(([k, v]) => `${k}: ${v}`)).join("\n");
+    // Pre-fill the full request form in case they'd rather add more detail there
     try {
-      const res = await fetch(GEMINI_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+      sessionStorage.setItem("marine_quote_draft_v2", JSON.stringify({ service: d.service, location: d.location, name: d.name, phone: d.phone, urgency: d.urgent ? "Urgent" : "Standard",
+        hours: ({ "Day shift": "Day shift", "Night shift": "Night shift", "24 hours": "24 hours", "Event / one-off": "Event / one-off" })[d.hours] || "",
+        officers: ({ "1": "1", "2": "2", "3–5": "3–5", "6–10": "6–10", "More than 10": "More than 10", "Not sure": "Not sure, please advise" })[d.officers] || "" }));
+    } catch (_) {}
+    bot("Thank you, " + esc(d.name.split(" ")[0]) + ". Here's your request. Tap below to send it to our operations team on WhatsApp" + (d.urgent ? ", and we'll treat it as <strong>urgent</strong>." : "."));
+    card(`<div class="mai-card">
+      <h4>Your quote request</h4>
+      <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      ${waBtn("Send to our team on WhatsApp", msg)}
+      <a class="btn btn--ghost" href="request.html">Add more detail in the full form</a>
+    </div>`);
+    chips(["Ask another question", "Talk to a person"]);
+  }
+
+  const FINDER = [
+    { key: "what", ask: "What would you like to protect?", chips: ["My home or estate", "A business premises", "A person or an event", "Several sites or a large area"] },
+    { key: "when", ask: "When do you need cover?", chips: ["Daytime", "Night-time", "24 hours", "Specific dates only"] }
+  ];
+  function startFinder() {
+    state.flow = { type: "finder", step: 0, data: {} }; save();
+    bot("Happy to help you choose. Just two quick questions.");
+    bot(FINDER[0].ask); chips(FINDER[0].chips);
+  }
+  function handleFinder(text) {
+    const f = state.flow;
+    f.data[FINDER[f.step].key] = text.toLowerCase();
+    f.step++; save();
+    if (f.step < FINDER.length) { bot(FINDER[f.step].ask); chips(FINDER[f.step].chips); return; }
+    const { what, when } = f.data;
+    state.flow = null; save();
+    let svc, why, extra = "";
+    if (/person|event|vip|executive/.test(what)) { svc = "Personal Security"; why = "Discreet close protection for individuals, with event and travel security and route assessment."; }
+    else if (/several|large|multiple|area/.test(what)) { svc = "Mobile Patrol"; why = "Marked-vehicle patrols cover several sites efficiently, with scheduled checks and rapid response."; extra = "For key entry points, officers on fixed posts (Manned Guarding) can be added."; }
+    else if (/business|office|shop|premises|warehouse/.test(what)) { svc = "Manned Guarding"; why = "Uniformed officers handle access control, visitors and incident reporting, with supervisor checks."; if (/night|24/.test(when)) extra = "Mobile Patrol can add after-hours checks and alarm response."; }
+    else { svc = "Static Security"; why = "A dedicated officer on a fixed post at your gate or entrance, screening entry and watching the perimeter."; if (/night|24/.test(when)) extra = "Mobile Patrol can add extra checks overnight."; }
+    bot("Based on your answers, here's what I'd suggest:");
+    card(`<div class="mai-card mai-card--rec">
+      <h4>Recommended</h4>
+      <div class="rec-name">${svc}</div>
+      <p>${why}${extra ? " " + extra : ""} Our team will confirm the best setup once they understand your site.</p>
+      <button type="button" class="btn" data-act="quote" data-service="${attr(svc)}">Get a quote for ${svc}</button>
+      <a class="btn btn--ghost" href="services.html#${SERVICES[svc].id}">Learn more</a>
+    </div>`);
+    chips(["Talk to a person", "Ask another question"]);
+  }
+
+  // ---------- Server AI (open questions) ----------
+  async function askServer(text) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      const res = await fetch(ENDPOINT, {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
+        body: JSON.stringify({ messages: state.aiTurns.slice(-8).concat([{ role: "user", content: text }]) })
       });
+      clearTimeout(timer);
       if (!res.ok) return null;
       const data = await res.json();
-      const text =
-        data &&
-        data.candidates &&
-        data.candidates[0] &&
-        data.candidates[0].content &&
-        data.candidates[0].content.parts &&
-        data.candidates[0].content.parts[0] &&
-        data.candidates[0].content.parts[0].text;
-      if (!text) return null;
-      // Light sanitization — keep only safe tags
-      return text
-        .replace(/```[\s\S]*?```/g, "")
-        .replace(/<(?!\/?(strong|br|a|em|b|i)\b)[^>]*>/gi, "")
-        .trim();
-    } catch (_) {
-      return null;
-    }
+      if (!data || typeof data.reply !== "string" || !data.reply.trim()) return null;
+      state.aiTurns.push({ role: "user", content: text }, { role: "assistant", content: data.reply });
+      state.aiTurns = state.aiTurns.slice(-12);
+      return data;
+    } catch (_) { return null; }
+  }
+  function formatAi(t) {
+    return esc(t.trim())
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|\n)[-•] (.+)/g, "$1<li>$2</li>")
+      .replace(/(<li>.*<\/li>)/s, "<ul>$1</ul>")
+      .replace(/\n{2,}/g, "<br><br>").replace(/\n/g, "<br>")
+      .replace(/<\/li><br>/g, "</li>");
   }
 
-  // ---------- Bot reply flow ----------
-  async function botReply(intent, userText) {
-    const typing = renderTyping();
-    let text, chips;
+  // ---------- Router ----------
+  let busy = false;
+  async function handle(raw) {
+    const text = String(raw || "").trim().slice(0, 500);
+    if (!text || busy) return;
+    busy = true;
+    clearChips();
+    user(text);
+    try { await route(text); } finally { busy = false; save(); }
+  }
+  async function route(text) {
+    const low = text.toLowerCase();
 
+    // 1. Safety first: emergencies always interrupt
+    if (DANGER.test(text) && !/fire (safety|extinguisher)/i.test(text)) {
+      await think();
+      state.flow = null;
+      bot("I'm sorry you're dealing with this. Please get help straight away.");
+      emergencyCard(text);
+      chips(["Talk to a person"]);
+      return;
+    }
+    // 2. Global commands
+    if (/^(cancel|stop|exit|quit|start over|ask another question)$/i.test(text)) {
+      state.flow = null; await think();
+      bot("No problem. What else can I help with?"); chips(MAIN_CHIPS); return;
+    }
+    const intent = matchIntent(text);
+    if (intent && intent.action === "human") { await think(); bot("Of course. Here's how to reach our team directly:"); humanCard(); return; }
+
+    // 3. Active guided flow
+    if (state.flow) {
+      await think();
+      return state.flow.type === "quote" ? handleQuote(text) : handleFinder(text);
+    }
+
+    // 4. Shortcut chips
+    const m = text.match(/^get a quote for (.+)$/i);
+    if (m) { await think(); const s = SVC_NAMES.find((n) => n.toLowerCase() === m[1].toLowerCase()); return startQuote(s ? { service: s } : {}); }
+    if (/^our services$/i.test(text)) { const it = INTENTS[0]; await think(); bot(it.reply()); chips(it.chips); return; }
+
+    // 5. Urgent but not an emergency: offer the fastest route to a person
+    if (URGENT.test(low) && intent && ["quote", "manned-guarding", "static-security", "personal-security", "mobile-patrol", "services", "price"].includes(intent.id)) {
+      await think();
+      bot("Understood, this is urgent. The fastest way is to call or WhatsApp our operations team now. I can also take your details here and mark them urgent.");
+      card(`<div class="mai-card">${callBtn("Call us", TEL, "btn")}${waBtn("WhatsApp our team now", "*URGENT* security request from the website:\n\n" + text)}</div>`);
+      chips(["Get a quote", "Talk to a person"]);
+      return;
+    }
+
+    // 6. Knowledge base
     if (intent) {
-      // Instant rule-based reply (saves API quota & feels snappy)
-      await new Promise((r) => setTimeout(r, 450 + Math.random() * 350));
-      text = intent.reply;
-      chips = intent.chips;
-      state.lastIntent = intent.id;
+      await think();
+      state.lastTopic = intent.id;
+      if (intent.flow === "quote") return startQuote();
+      if (intent.flow === "finder") return startFinder();
+      bot(intent.reply());
+      if (intent.after === "human") humanCard();
+      chips(intent.chips || ["Our services", "Get a quote"]);
+      return;
+    }
+
+    // 7. Open question → server AI, else graceful fallback
+    const t = push('<div class="mai-msg bot mai-typing"><div class="bub"><span></span><span></span><span></span></div></div>', "", false);
+    const ai = await askServer(text);
+    t.remove();
+    if (ai) {
+      bot(formatAi(ai.reply));
+      if (ai.handoff) humanCard();
+      chips(["Get a quote", "Talk to a person"]);
     } else {
-      // Smart Gemini fallback for anything we don't have a rule for
-      const aiText = await askGemini(userText || "");
-      if (aiText) {
-        text = aiText;
-        chips = ["Get a quote", "Are you licensed?", "Talk to a human"];
-        state.lastIntent = "ai";
-      } else {
-        text =
-          "I didn't quite catch that — but I can help with services, pricing, license info or connect you to our team.";
-        chips = ["Our services", "Are you licensed?", "Get a quote", "Talk to a human"];
-      }
-    }
-
-    typing.remove();
-    renderMessage("bot", text);
-    state.history.push({ role: "bot", text });
-    if (chips) renderChips(chips);
-    saveState();
-    if (intent && typeof intent.action === "function") {
-      setTimeout(() => intent.action(state), 700);
+      bot("I'm not sure about that one, but our team can help. I can answer questions about our services, licence, coverage and pricing, or connect you with a person.");
+      chips(MAIN_CHIPS);
     }
   }
 
-  function handleUserInput(text) {
-    const clean = text.trim();
-    if (!clean) return;
-    renderMessage("user", clean);
-    state.history.push({ role: "user", text: clean });
-    saveState();
-    const intent = matchIntent(clean);
-    botReply(intent, clean);
-  }
+  // ---------- Events ----------
+  msgs.addEventListener("click", (e) => {
+    const say = e.target.closest("[data-say]");
+    if (say) { handle(say.dataset.say); return; }
+    const act = e.target.closest("[data-act]");
+    if (act && act.dataset.act === "quote") {
+      if (busy) return;
+      clearChips();
+      user("Get a quote for " + act.dataset.service);
+      busy = true;
+      think().then(() => { startQuote({ service: act.dataset.service }); busy = false; save(); });
+    }
+  });
+  form.addEventListener("submit", (e) => { e.preventDefault(); const v = input.value; input.value = ""; handle(v); });
 
-  // ---------- Wire UI ----------
-  const isMobile = () => window.matchMedia("(max-width: 600px)").matches;
-
-  function openPanel() {
-    root.classList.add("ai-open");
+  const mobile = () => window.matchMedia("(max-width: 600px)").matches;
+  let lastFocus = null;
+  function open() {
+    if (root.classList.contains("open")) return;
+    lastFocus = document.activeElement;
+    root.classList.add("open");
     launcher.setAttribute("aria-expanded", "true");
-    if (isMobile()) document.body.classList.add("ai-locked");
-    // Don't auto-focus on mobile — prevents the keyboard from popping
-    // the moment the panel opens, which feels jarring.
-    if (!isMobile()) {
-      setTimeout(() => inputEl.focus(), 250);
-    }
-    // Always scroll to latest message
-    setTimeout(() => { msgsEl.scrollTop = msgsEl.scrollHeight; }, 280);
+    launcher.setAttribute("aria-label", "Close Marine AI assistant");
+    if (mobile()) document.body.classList.add("mai-lock");
+    if (!state.items.length) welcome();
+    setTimeout(() => { scrollDown(); if (!mobile()) input.focus(); }, 280);
   }
-  function closePanel() {
-    root.classList.remove("ai-open");
+  function close() {
+    root.classList.remove("open");
     launcher.setAttribute("aria-expanded", "false");
-    document.body.classList.remove("ai-locked");
-    if (document.activeElement === inputEl) inputEl.blur();
+    launcher.setAttribute("aria-label", "Open Marine AI assistant");
+    document.body.classList.remove("mai-lock");
+    if (lastFocus && lastFocus.focus && root.contains(document.activeElement)) lastFocus.focus();
   }
-  launcher.addEventListener("click", () => {
-    if (root.classList.contains("ai-open")) closePanel();
-    else openPanel();
+  launcher.addEventListener("click", () => (root.classList.contains("open") ? close() : open()));
+  root.querySelector('[data-act="close"]').addEventListener("click", close);
+  root.querySelector('[data-act="restart"]').addEventListener("click", () => {
+    state = { items: [], chips: null, flow: null, lastTopic: null, aiTurns: [] };
+    msgs.innerHTML = ""; save(); welcome();
   });
-  closeBtn.addEventListener("click", closePanel);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && root.classList.contains("open")) close(); });
+  window.addEventListener("resize", () => { if (!mobile()) document.body.classList.remove("mai-lock"); });
 
-  // Public API + auto-wire any [data-ai-open] buttons across the site
-  window.MarineAI = {
-    open: openPanel,
-    close: closePanel,
-    toggle: () => (root.classList.contains("ai-open") ? closePanel() : openPanel()),
-    ask: (q) => { openPanel(); setTimeout(() => handleUserInput(q), 350); }
-  };
-  document.querySelectorAll("[data-ai-open]").forEach((el) => {
-    el.addEventListener("click", (e) => {
-      e.preventDefault();
-      const q = el.getAttribute("data-ai-ask");
-      if (q) window.MarineAI.ask(q); else openPanel();
-    });
-  });
+  function welcome() {
+    bot("Hello, I'm <strong>Marine AI</strong>. I can explain our licensed security services, help you choose the right one, or start a quote with our team.");
+    chips(MAIN_CHIPS);
+  }
 
-  formEl.addEventListener("submit", (e) => {
+  window.MarineAI = { open, close, ask: (q) => { open(); setTimeout(() => handle(q), 320); } };
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-ai-open], [data-ai-ask]");
+    if (!el || root.contains(el)) return;
     e.preventDefault();
-    const v = inputEl.value;
-    inputEl.value = "";
-    handleUserInput(v);
+    const q = el.getAttribute("data-ai-ask");
+    if (q) window.MarineAI.ask(q); else open();
   });
 
-  // Close on ESC, release lock if viewport grows past mobile breakpoint
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && root.classList.contains("ai-open")) closePanel();
-  });
-  window.addEventListener("resize", () => {
-    if (!isMobile()) document.body.classList.remove("ai-locked");
-  });
-
-  // ---------- Boot: restore or welcome ----------
-  const restored = loadState();
-  if (restored && state.history.length) {
-    state.history.forEach((m) => renderMessage(m.role, m.text));
+  // ---------- Boot ----------
+  if (load() && state.items.length) {
+    state.items.forEach((i) => { const d = document.createElement("div"); d.innerHTML = i.html; msgs.appendChild(d.firstElementChild); });
+    if (state.chips) chips(state.chips);
   } else {
-    // Initial welcome (small delay feels human)
     setTimeout(() => {
-      renderMessage("bot", WELCOME.reply);
-      state.history.push({ role: "bot", text: WELCOME.reply });
-      renderChips(WELCOME.chips);
-      saveState();
-    }, 400);
-
-    // Auto-pulse the launcher once after 6s if not opened
-    setTimeout(() => {
-      if (!root.classList.contains("ai-open")) {
-        launcher.classList.add("ai-attention");
-        setTimeout(() => launcher.classList.remove("ai-attention"), 4000);
-      }
-    }, 6000);
+      if (!root.classList.contains("open")) { launcher.classList.add("nudge"); setTimeout(() => launcher.classList.remove("nudge"), 4000); }
+    }, 8000);
   }
 })();
