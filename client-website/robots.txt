@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /documents/
+
+Sitemap: https://www.marinesecuritygh.com/sitemap.xml
