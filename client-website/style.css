@@ -1092,3 +1092,17 @@ body.header-tucked .subnav { top: 0; }
 .photo-credit { flex-basis: 100%; font-size: .74rem; color: rgba(255, 255, 255, .4); }
 .photo-credit a { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .hero-media img { transform: none; } .detail-media img, .night-media { transform: none; } }
+
+/* Premium pass fixes (v2.2) */
+@media (max-width: 420px) {
+  .header-actions { gap: 8px; }
+  .btn-ai { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .btn-ai .btn-ai-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .btn-ai .spark { width: 26px; height: 26px; }
+  .cred-row b.mono { font-size: .8rem; white-space: nowrap; }
+}
+img[data-photo] { transition: opacity .6s var(--ease); }
+img[data-photo].is-missing { opacity: 0; }
+.card-media, .hero-media, .detail-media, .banner { background: linear-gradient(135deg, var(--ink) 0%, #1c3557 100%); }
+.night-band::before { background: linear-gradient(90deg, rgba(8, 22, 42, .9) 0%, rgba(8, 22, 42, .66) 48%, rgba(8, 22, 42, .12) 100%); }
+@media (max-width: 760px) { .night-band::before { background: linear-gradient(180deg, rgba(8, 22, 42, .5), rgba(8, 22, 42, .88)); } }

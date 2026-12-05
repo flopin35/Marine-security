@@ -114,4 +114,20 @@ window.MarineUtil = {
 
   // ---------- Footer year ----------
   $$("[data-year]").forEach((el) => { el.textContent = new Date().getFullYear(); });
+
+  // Photos: retry once on a network hiccup, then fall back to the brand gradient behind the image.
+  $$("img[data-photo]").forEach((img) => {
+    const fail = () => {
+      if (!img.dataset.retried) {
+        img.dataset.retried = "1";
+        const srcset = img.srcset, src = img.src;
+        setTimeout(() => { img.srcset = ""; img.src = src; img.srcset = srcset; }, 800);
+      } else {
+        img.classList.add("is-missing");
+      }
+    };
+    if (img.complete && img.naturalWidth === 0 && img.currentSrc) fail();
+    img.addEventListener("error", fail);
+    img.addEventListener("load", () => img.classList.remove("is-missing"));
+  });
 })();
