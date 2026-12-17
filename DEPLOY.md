@@ -1,4 +1,4 @@
-# Deploying the Marine Security website (v2)
+# Deploying the Marine Security website (v3)
 
 Static HTML site in `client-website/`, plus one server function for Marine AI in `api/chat.js`.
 It is currently hosted on **Vercel** (projects `marine-security`, `marine-security-p613`), deployed from GitHub `flopin35/Marine-security`, branch `main`.
@@ -36,12 +36,16 @@ npx --yes serve .
 
 ## Editing content
 
-- **Phone / WhatsApp numbers, licence expiry:** `client-website/app.js` (`MARINE_CONFIG`). Numbers also appear in the HTML pages.
+- **Phone, WhatsApp, email, TikTok, Facebook, licence expiry:** `client-website/app.js` (`MARINE_CONFIG`). They also appear in the HTML pages
+  (search for `024 330 8351`, `233243308351`, `marinesecuritygh@gmail.com`, `tiktok.com/@marinesecuritygh`, `facebook.com`).
+- **Facebook link:** it currently opens a Facebook search for "Marine Security Services LTD". Replace `facebook.com/search/top?q=...`
+  with the page's own address once you have it.
 - **Licence renewal:** replace `assets/license.jpg`, update the dates in the HTML pages (search for `31 December 2026`
   and `6 February 2026`), `LICENCE_EXPIRY` in `app.js`, and the knowledge base in `api/chat.js` and `assistant.js`.
   After the expiry date passes, the site automatically shows "Ask us for the current certificate" instead of "Valid".
 - **Marine AI answers:** approved answers are in `assistant.js` (`INTENTS`). The server knowledge base is `KNOWLEDGE` in `api/chat.js`.
   Only add facts the company has approved.
 - **Leader photos (optional):** replace the initials avatars in `index.html` and `about.html` with `<img>` tags.
+- **Logo:** `assets/logo.svg` (blue), `assets/logo-white.svg` (for dark backgrounds), `assets/favicon.svg`, `assets/logo.png`.
 
 Original v1 site backed up in `_backup/client-website-original-2026-12-05/`.

@@ -9,29 +9,32 @@
 (function () {
   const CFG = window.MARINE_CONFIG || {};
   const U = window.MarineUtil;
-  const PHONE = CFG.PHONE_DISPLAY || "024 451 5583";
-  const TEL = CFG.PHONE_TEL || "+233244515583";
-  const WA_DISPLAY = CFG.WHATSAPP_DISPLAY || "024 464 5921";
+  const PHONE = CFG.PHONE_DISPLAY || "024 330 8351";
+  const TEL = CFG.PHONE_TEL || "+233243308351";
+  const WA_DISPLAY = CFG.WHATSAPP_DISPLAY || "+233 24 330 8351";
+  const EMAIL = CFG.EMAIL || "marinesecuritygh@gmail.com";
+  const TIKTOK = CFG.TIKTOK_URL || "https://www.tiktok.com/@marinesecuritygh";
+  const FACEBOOK = CFG.FACEBOOK_URL || "https://www.facebook.com/search/top?q=Marine%20Security%20Services%20LTD";
   const ENDPOINT = CFG.AI_ENDPOINT || "/api/chat";
   const STORE = "marine_ai_v2";
 
   const SERVICES = {
-    "Manned Guarding": { id: "manned-guarding", text: "Uniformed, trained officers for day and night shifts, with visitor and access control, incident reporting and logbooks, and supervisor site checks." },
-    "Static Security": { id: "static-security", text: "Fixed-post protection for offices, residences, retail outlets, warehouses and construction sites, covering entry and exit screening, CCTV awareness and perimeter watch, and asset and key management." },
-    "Personal Security": { id: "personal-security", text: "Discreet close protection for executives, dignitaries and high-profile individuals, including event and travel security and risk and route assessment. Fully confidential." },
-    "Mobile Patrol": { id: "mobile-patrol", text: "Marked-vehicle patrols and rapid-response units for scheduled property checks, emergency call-outs and lock-up and alarm verification. GPS-tracked and active 24/7." }
+    "Manned Guarding": { id: "manned-guarding", text: "Uniformed security officers for visible deterrence and day-to-day protection: day and night shift coverage, visitor management and access control, incident reporting, logbooks and handover records, and supervisor site checks." },
+    "Static Security": { id: "static-security", text: "Fixed-post security at entrances, perimeters, reception points and other designated positions: entry and exit screening, perimeter observation and CCTV awareness, asset, key and property-control procedures, and emergency liaison and escalation." },
+    "Personal Security": { id: "personal-security", text: "Discreet close protection for executives, dignitaries and other individuals who need additional security planning: executive close protection, event and travel security, and risk and route assessment, delivered with confidentiality." },
+    "Mobile Patrol": { id: "mobile-patrol", text: "Mobile coverage that extends visibility and response across your locations: scheduled property checks, emergency call-out response, lock-up and alarm verification, and GPS-tracked patrol units." }
   };
   const SVC_NAMES = Object.keys(SERVICES);
   const MAIN_CHIPS = ["Which service do I need?", "Get a quote", "Are you licensed?", "Talk to a person"];
 
   // ---------- Approved knowledge base ----------
   const INTENTS = [
-    { id: "unknown", boost: 3, kw: ["dog", "dogs", "k9", "canine", "armed", "firearm", "firearms", "gun", "guns", "weapon", "weapons", "install", "installation", "alarm system", "drone", "drones", "training course", "cash in transit", "bulletproof", "insurance", "insured", "discount", "payment terms", "contract terms"],
+    { id: "unknown", boost: 3, kw: ["dog", "dogs", "k9", "canine", "armed", "firearm", "firearms", "gun", "guns", "weapon", "weapons", "install", "installation", "alarm system", "drone", "drones", "bulletproof", "insurance", "insured", "discount", "payment terms", "contract terms"],
       reply: () => "I don't have confirmed information about that, so I'd rather not guess. Our operations team can answer it properly.",
       after: "human" },
     { id: "services", kw: ["services", "service", "what do you offer", "what services", "what do you do"],
-      reply: () => "We offer four services, all authorised by our Ministry of the Interior licence:<ul>" +
-        SVC_NAMES.map((n) => `<li><strong>${n}</strong></li>`).join("") + "</ul>Which one would you like to know more about?",
+      reply: () => "Our service catalogue covers four core disciplines:<ul>" +
+        SVC_NAMES.map((n) => `<li><strong>${n}</strong></li>`).join("") + "</ul>We can also consider related support such as facility support, fire-prevention awareness, inspections and audits, specialist escorts and investigation support, subject to agreed scope and approvals. Which would you like to know more about?",
       chips: [...SVC_NAMES, "Which service do I need?"] },
     ...SVC_NAMES.map((n) => ({
       id: SERVICES[n].id,
@@ -43,39 +46,45 @@
       reply: () => "Yes. Marine Security Services Limited holds a <strong>Private Security Licence</strong> from the Ministry of the Interior, Ghana, under L.I. 1571 and L.I. 1579.<ul><li>Certificate: <strong>MINTHQ-PSO-191225-00001</strong></li><li>Issued: 6 Feb 2026</li><li>Valid until: 31 Dec 2026</li></ul><a href=\"verified.html\">View the full licence</a>",
       chips: ["Our services", "Get a quote", "Talk to a person"] },
     { id: "price", kw: ["price", "prices", "cost", "costs", "how much", "rate", "rates", "charge", "fee", "fees", "pricing", "budget", "expensive", "cheap", "affordable"],
-      reply: () => "Every quote is tailored. It depends on the <strong>service</strong>, your <strong>location</strong>, the <strong>hours</strong> of cover and the <strong>number of officers</strong>. I can't give prices here, but I can collect your details now and pass them to our team for a quote.",
+      reply: () => "Every proposal is tailored. It depends on the <strong>service</strong>, your <strong>site</strong>, the <strong>hours</strong> of coverage and the <strong>number of personnel</strong>. I can't give prices here, but I can collect your details now and pass them to our team for a proposal.",
       chips: ["Get a quote", "Talk to a person"] },
     { id: "quote", kw: ["get a quote", "quote", "quotation", "request", "book", "booking", "hire", "hiring guards", "start request", "sign up"], flow: "quote" },
     { id: "finder", kw: ["which service", "help me choose", "recommend", "not sure", "what do i need", "suitable", "best for", "advise"], flow: "finder" },
-    { id: "response", kw: ["response time", "how fast", "how quickly", "how long", "respond", "reply"],
-      reply: () => "Our operations team monitors requests around the clock and aims to reach out <strong>within minutes</strong>. WhatsApp or a phone call is the fastest way to reach us.",
+    { id: "mobilise", kw: ["how soon", "start", "mobilise", "mobilize", "mobilisation", "mobilization", "deploy", "deployment time", "when can you start", "how quickly can you start"],
+      reply: () => "Mobilisation takes <strong>up to 15 days</strong> from receipt of a work order, depending on the staffing level and assignment conditions. We confirm the exact timing for each contract.",
+      chips: ["Get a quote", "Talk to a person"] },
+    { id: "training", kw: ["training", "trained", "screening", "background check", "vetting", "vetted", "qualified", "supervision", "supervise", "supervisor"],
+      reply: () => "Every officer goes through application review, background and character checks, interviews and a suitability assessment. Training covers physical security, access control, patrol and search, traffic management, emergency response, first aid, fire prevention and disaster preparedness. Supervisors carry out management checks and unannounced site visits. <a href=\"approach.html\">How we work</a>",
+      chips: ["Our services", "Get a quote"] },
+    { id: "response", kw: ["response time", "how fast", "how long", "respond", "reply"],
+      reply: () => "We run a <strong>24-hour contact and escalation</strong> approach, with management availability and a crisis-response structure. WhatsApp or a phone call is the fastest way to reach us.",
       chips: ["Get a quote", "Talk to a person"] },
     { id: "hours", kw: ["hours", "open", "opening", "available", "24/7", "24 hours", "weekend", "weekends", "sunday", "holiday", "holidays", "night"],
-      reply: () => "We operate <strong>24 hours a day, 7 days a week</strong>, including public holidays.",
+      reply: () => `Our contact and escalation line runs <strong>24 hours a day, 7 days a week</strong>. Call <a href="tel:${TEL}">${PHONE}</a> any time.`,
       chips: ["Get a quote", "Talk to a person"] },
     { id: "coverage", kw: ["where", "location", "located", "area", "areas", "accra", "kumasi", "tema", "takoradi", "tamale", "cape coast", "region", "coverage", "cover", "nationwide", "ghana"],
-      reply: () => "We're headquartered in <strong>Accra</strong> and deploy <strong>across Ghana</strong>. Tell us your location in a quote request and our team will confirm availability.",
+      reply: () => "We are a Ghana-based company with mobile patrols across <strong>Accra and beyond</strong>. Tell us your location in a quote request and our team will confirm availability.",
       chips: ["Get a quote", "Talk to a person"] },
     { id: "office", kw: ["office", "address", "visit", "head office", "headquarters", "hq"],
-      reply: () => `Our headquarters is in <strong>Accra</strong>. For directions or to arrange a meeting, please call <a href="tel:${TEL}">${PHONE}</a> or WhatsApp <strong>${WA_DISPLAY}</strong>.`,
+      reply: () => `To arrange a meeting or an initial consultation, please call <a href="tel:${TEL}">${PHONE}</a>, WhatsApp <strong>${WA_DISPLAY}</strong> or email <a href="mailto:${EMAIL}">${EMAIL}</a>.`,
       chips: ["Talk to a person"] },
-    { id: "contact", kw: ["contact", "call", "phone", "number", "reach", "email", "whatsapp number"],
-      reply: () => `You can reach us any time:<ul><li>Main line (24/7): <a href="tel:${TEL}">${PHONE}</a></li><li>WhatsApp / text: <strong>${WA_DISPLAY}</strong></li></ul>`,
+    { id: "contact", kw: ["contact", "call", "phone", "number", "reach", "email", "gmail", "whatsapp number", "tiktok", "facebook", "social", "socials", "instagram"],
+      reply: () => `You can reach us any time:<ul><li>Phone (24/7): <a href="tel:${TEL}">${PHONE}</a></li><li>WhatsApp / text: <strong>${WA_DISPLAY}</strong></li><li>Email: <a href="mailto:${EMAIL}">${EMAIL}</a></li><li>TikTok: <a href="${TIKTOK}" target="_blank" rel="noopener">@marinesecuritygh</a></li><li>Facebook: <a href="${FACEBOOK}" target="_blank" rel="noopener">Marine Security Services LTD</a></li></ul>`,
       chips: ["Talk to a person", "Get a quote"] },
     { id: "careers", kw: ["job", "jobs", "career", "careers", "vacancy", "vacancies", "recruit", "recruiting", "hiring", "employment", "work for you", "apply", "application", "cv"],
-      reply: () => "We recruit security officers, close protection officers, patrol officers and supervisors. You can apply on our <a href=\"careers.html\">Careers page</a>. It takes about a minute and goes to our team on WhatsApp.",
+      reply: () => "We recruit security officers, fixed-post officers, close protection officers, mobile patrol officers and supervisors. Apply on our <a href=\"careers.html\">Careers page</a>. It takes about a minute and goes to our team on WhatsApp or email.",
       chips: ["Our services"] },
     { id: "industries", kw: ["industries", "industry", "sector", "clients", "who do you protect", "residential", "estate", "warehouse", "retail", "shop", "construction", "bank", "school", "church", "hotel", "factory", "event", "events", "wedding", "funeral"],
-      reply: () => "We protect homes and estates, offices, retail outlets, warehouses, construction sites, events, and executives and dignitaries. <a href=\"industries.html\">See how we cover each one</a>, or I can help you pick the right service.",
+      reply: () => "We tailor security for corporate offices, banks, industrial sites and warehouses, construction sites, hotels, restaurants and retail, residential properties and gated communities, schools, healthcare and places of worship, and events and executive movements. <a href=\"industries.html\">See the industries we serve</a>, or I can help you pick the right service.",
       chips: ["Which service do I need?", "Get a quote"] },
     { id: "process", kw: ["how does it work", "process", "steps", "how do i start", "get started", "onboarding"],
-      reply: () => "It's simple:<ul><li>Send a request with your location and needs</li><li>Our team reviews it and confirms a plan and quote</li><li>Officers are deployed on your start date</li><li>Supervisors check in regularly</li></ul>",
+      reply: () => "Our engagement process has five steps:<ul><li><strong>Initial consultation</strong>: your site, hours, objectives and concerns</li><li><strong>Site assessment</strong>: vulnerabilities, access and priorities</li><li><strong>Service proposal</strong>: staffing, duties, supervision, reporting and terms</li><li><strong>Mobilisation</strong>: personnel, post orders and start date (up to 15 days)</li><li><strong>Ongoing review</strong>: performance monitored and refined</li></ul>",
       chips: ["Get a quote", "Talk to a person"] },
     { id: "privacy", kw: ["confidential", "privacy", "private", "data", "discreet", "discretion", "secret"],
       reply: () => "Your details are only used to plan and deliver your service. Close-protection enquiries are handled with particular discretion. For sensitive matters you may prefer to speak to our team directly.",
       chips: ["Talk to a person"] },
     { id: "leaders", kw: ["ceo", "owner", "director", "leadership", "management", "founder", "boss", "who runs"],
-      reply: () => "Marine Security is led by <strong>Chief Ibrahim Omaru Mojo</strong>, Chief Executive Officer, who has over 25 years of security leadership, and <strong>David Mensah</strong>, Director of Operations. <a href=\"about.html\">About the company</a>",
+      reply: () => "Marine Security Services Limited was established in <strong>March 2022</strong> and is led by <strong>Chief Ibrahim Omaru Mojo</strong>, Chief Executive Officer, who has over 25 years of security leadership, and <strong>David Mensah</strong>, Director of Operations. <a href=\"about.html\">About the company</a>",
       chips: ["Our services", "Talk to a person"] },
     { id: "bot", kw: ["are you a bot", "are you human", "are you real", "who are you", "what are you", "your name"],
       reply: () => "I'm <strong>Marine AI</strong>, the virtual assistant for Marine Security Services Limited. I can answer common questions and pass your request to our team, and I'll connect you with a person whenever you like.",
@@ -129,7 +138,7 @@
   root.innerHTML = `
     <div class="mai-panel" role="dialog" aria-modal="false" aria-labelledby="mai-title" id="mai-panel">
       <div class="mai-head">
-        <div class="mai-avatar"><img src="assets/logo.svg" alt="" width="30" height="30"></div>
+        <div class="mai-avatar"><img src="assets/logo-white.svg" alt="" width="30" height="23"></div>
         <div><div class="mai-title" id="mai-title">Marine AI</div><div class="mai-sub"><i></i>Online · our team is on standby</div></div>
         <div class="mai-head-actions">
           <button type="button" class="mai-icon-btn" data-act="restart" aria-label="Start a new conversation" title="New conversation">${ICON(P.reset)}</button>
@@ -215,6 +224,7 @@
       <p style="font-size:.88rem;color:var(--muted);margin-bottom:12px">Our operations team is available 24/7. WhatsApp is usually fastest.</p>
       ${waBtn("Continue on WhatsApp", "Hello Marine Security, I'd like to speak to your team." + transcript())}
       ${callBtn("Call us", TEL, "btn btn--ghost")}
+      <a class="btn btn--ghost" href="mailto:${attr(EMAIL)}">Email ${esc(EMAIL)}</a>
     </div>`);
   }
 

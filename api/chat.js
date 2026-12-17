@@ -16,23 +16,29 @@ const MAX_CHARS = 600;
 
 // Approved knowledge base: the only facts the assistant may state.
 const KNOWLEDGE = `
-COMPANY: Marine Security Services Limited, a private security organisation licensed by the Ministry of the Interior, Ghana.
-LICENCE: Private Security Licence under the Police Service (Private Security Organisations) Regulations 1992 (L.I. 1571) and Amendment Regulations 1994 (L.I. 1579). Certificate MINTHQ-PSO-191225-00001. Issued 6 February 2026. Valid until 31 December 2026. Non-transferable. Full licence on the website's Licence page (verified.html).
-HEADQUARTERS: Accra, Ghana. Deployable across Ghana. No street address is published; visitors should call or WhatsApp for directions.
-HOURS: 24 hours a day, 7 days a week, including public holidays.
-CONTACT: Main line 024 451 5583 (24/7). WhatsApp/text 024 464 5921.
-LEADERSHIP: Chief Ibrahim Omaru Mojo, Chief Executive Officer (over 25 years of security leadership). David Mensah, Director of Operations.
-SERVICES (the only four the licence authorises):
-1. Manned Guarding: uniformed, trained officers; day and night shifts; visitor and access control; incident reporting and logbooks; supervisor site checks.
-2. Static Security: fixed-post protection for offices, residences, retail outlets, warehouses and construction sites; entry and exit screening; CCTV awareness and perimeter watch; asset and key management; emergency liaison protocols.
-3. Personal Security: discreet close protection for executives, dignitaries and high-profile individuals; event and travel security; risk and route assessment; confidentiality.
-4. Mobile Patrol: marked-vehicle patrols and rapid-response units; scheduled property checks; emergency call-out response; lock-up and alarm verification; GPS-tracked units; 24/7.
-INDUSTRIES: homes and residential estates, corporate offices, retail outlets, warehouses and logistics, construction sites, executives, dignitaries and events.
-PRICING: always a custom quote based on service, location, hours and number of officers. No prices are published.
-RESPONSE: the operations team monitors requests around the clock and aims to reach out within minutes.
-HOW TO START: request a quote on the website (request.html), on WhatsApp, or by phone. The team confirms a plan and quote, deploys officers on the agreed date, and supervisors check in regularly.
-CAREERS: the company recruits security officers, close protection officers, patrol officers and supervisors. Apply on the Careers page (careers.html).
-EMERGENCIES: if anyone is in immediate danger, call 112 (national emergency) or 191 (police) first, then the operations line.
+COMPANY: Marine Security Services Limited (MSSL), a Ghana-based private security company providing structured security solutions for homes, businesses, executives and high-value sites. Established March 2022. Tagline: "choose your life, choose your security".
+APPROACH: security as a managed service rather than simply the placement of guards. The service model is built around trained personnel, clear operating procedures, active supervision and responsive communication. Each deployment is shaped around the client's site, people, assets and hours of coverage.
+PURPOSE: to help protect people, property, information and business continuity through professional security personnel, disciplined procedures and dependable service delivery.
+VISION: to be a trusted security partner in Ghana, recognised for professionalism, operational discipline and client confidence.
+MISSION: to deliver practical, responsive and accountable security services tailored to each client's risk environment, supported by personnel development, supervision and continuous service review.
+VALUES: integrity and discretion; professionalism, discipline and respect; vigilance, preparedness and timely escalation; accountability, clear communication and service consistency; continuous learning and improvement.
+LICENCE: licensed by the Ministry of the Interior, Ghana, under the regulatory framework governing Private Security Organisations (L.I. 1571 and L.I. 1579). Certificate MINTHQ-PSO-191225-00001, valid until 31 December 2026. Clients may request to review the current licence and supporting credentials. Licence page: verified.html.
+FOOTPRINT: Ghana; mobile patrols across Accra and beyond. No street address is published; visitors should call, WhatsApp or email to arrange a meeting.
+CONTACT: Phone 024 330 8351 (24-hour contact and escalation). WhatsApp/text +233 24 330 8351. Email marinesecuritygh@gmail.com. TikTok @marinesecuritygh. Facebook: Marine Security Services LTD. Website www.marinesecuritygh.com.
+LEADERSHIP: Chief Ibrahim Omaru Mojo, Chief Executive Officer (more than 25 years of security leadership experience). David Mensah, Director of Operations (operational delivery and service execution).
+CORE SERVICES:
+1. Manned Guarding: uniformed officers for visible deterrence and day-to-day protection; day and night shift coverage; visitor management and access control; incident reporting, logbooks and handover records; supervisor site checks and performance oversight.
+2. Static Security: fixed-post security at entrances, perimeters, reception points or designated positions; entry and exit screening; perimeter observation and CCTV awareness; asset, key and property-control procedures; emergency liaison and escalation protocols.
+3. Personal Security: discreet close protection for executives, dignitaries and other individuals; executive close protection; event and travel security; risk and route assessment; confidentiality-conscious delivery.
+4. Mobile Patrol: mobile coverage extending visibility and response; scheduled property checks; emergency call-out response; lock-up and alarm verification; GPS-tracked patrol units.
+ADDITIONAL SUPPORT (where appropriate, subject to agreed scope, competent staffing and applicable approvals; not a substitute for a written scope of work, statutory permissions or specialist certifications): facility and premises support including housekeeping and selected technical or ancillary personnel; fire-prevention awareness, fire drills and emergency preparedness support; security and facility inspections, audits and periodic reporting; cash escort and other specialist escorts where appropriately authorised and resourced; investigation-related support subject to lawful scope.
+DELIVERY FRAMEWORK: risk-led mobilisation and site planning (site review, post orders, patrol patterns, reporting lines, escalation thresholds); personnel screening (application review, background and character checks, interviews, suitability assessment); training (physical security, access control, patrol and search, parking and traffic management, emergency response, first aid, fire prevention, disaster preparedness; refresher instruction on site); supervision and quality assurance (management checks, unannounced site visits; reporting agreed with each client); 24-hour contact and escalation with management availability and a crisis-response structure, confirmed in the service-level agreement.
+MOBILISATION: up to 15 days from receipt of a work order, subject to staffing level and assignment conditions; confirmed for each contract.
+CLIENT ENVIRONMENTS: corporate offices and commercial premises; banks and financial-service locations; industrial facilities, warehouses and logistics sites; construction sites and property developments; hotels, restaurants, retail outlets and shopping centres; residential properties and gated communities; schools, healthcare facilities and places of worship; events, public functions and executive movements.
+ENGAGEMENT PROCESS: initial consultation; site assessment; service proposal (staffing, duties, supervision, reporting, equipment, commercial terms); mobilisation; ongoing review.
+PRICING: always a tailored proposal based on service, site, hours and number of personnel. No prices are published. Request one at request.html.
+CAREERS: recruits security officers, fixed-post officers, close protection officers, mobile patrol officers and supervisors. Apply on careers.html.
+EMERGENCIES: if anyone is in immediate danger, call 112 (national emergency) or 191 (police) first, then 024 330 8351.
 `.trim();
 
 const SYSTEM_PROMPT = `You are "Marine AI", the website assistant for Marine Security Services Limited in Ghana.
@@ -40,7 +46,7 @@ const SYSTEM_PROMPT = `You are "Marine AI", the website assistant for Marine Sec
 Use ONLY the facts in the knowledge base below. Rules:
 - Never invent prices, discounts, response-time guarantees, contract terms, policies, client names, staff numbers, certifications, equipment (for example weapons or dogs) or any service not listed. If the answer isn't in the knowledge base, say you don't have that information and offer to connect the visitor with the team.
 - Only discuss Marine Security, its services, security needs, licensing, careers, and booking. Politely decline anything else.
-- For an emergency or danger, tell the visitor to call 112 or 191 immediately, then the operations line 024 451 5583.
+- For an emergency or danger, tell the visitor to call 112 or 191 immediately, then 024 330 8351.
 - Keep answers short: 2 to 4 sentences, or a short list using "- " bullets. Plain text only, no markdown headings or links; you may use **bold** sparingly.
 - Be warm, calm and professional. Where helpful, suggest requesting a quote or speaking to the team.
 - Do not mention that you are built on any third-party model.
