@@ -855,9 +855,10 @@ html:not(.show-splash) .splash { display: none; }
 .footer-credit { margin-top: 18px; display: flex; justify-content: center; }
 .footer-credit a { display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px 7px 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; font-size: .78rem; color: rgba(214,225,255,.62); text-decoration: none; transition: color .25s ease, border-color .25s ease, background-color .25s ease; }
 .footer-credit .credit-label { letter-spacing: .08em; text-transform: uppercase; font-size: .68rem; }
-.footer-credit img { width: 22px; height: 22px; border-radius: 6px; display: block; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
-.footer-credit strong { color: #fff; font-weight: 700; letter-spacing: .01em; }
-.footer-credit a:hover, .footer-credit a:focus-visible { color: #fff; border-color: rgba(126,166,255,.45); background: rgba(126,166,255,.08); }
-.footer-credit a:hover img { transform: rotate(-6deg) scale(1.08); }
-@media (prefers-reduced-motion: reduce) { .footer-credit a:hover img { transform: none; } }
+.footer-credit img { width: 32px; height: 22px; display: block; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.footer-credit strong { color: #fff; font-weight: 800; letter-spacing: .01em; }
+.footer-credit strong span { color: #ff7a18; }
+.footer-credit a[href]:hover, .footer-credit a[href]:focus-visible { color: #fff; border-color: rgba(126,166,255,.45); background: rgba(126,166,255,.08); }
+.footer-credit a[href]:hover img { transform: scale(1.08); }
+@media (prefers-reduced-motion: reduce) { .footer-credit a[href]:hover img { transform: none; } }
 @media (max-width: 640px) { .footer-credit { justify-content: flex-start; } }
